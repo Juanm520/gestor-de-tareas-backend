@@ -7,23 +7,24 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "tasks")
+@Table(name = "tasks", indexes = @Index(name = "idx_tasks_created_at", columnList = "created_at"))
 public class Task {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 50)
     private String title;
 
-    @Column(length = 1000)
+    @Column(nullable = false, length = 500)
     private String description;
 
     @Enumerated(EnumType.STRING)
@@ -101,23 +102,36 @@ public class Task {
         return inProgress;
     }
 
-    public void setInProgress(boolean inProgress) {
-        this.inProgress = inProgress;
-    }
-
     public boolean isCompleted() {
         return completed;
-    }
-
-    public void setCompleted(boolean completed) {
-        this.completed = completed;
     }
 
     public Instant getCompletedAt() {
         return completedAt;
     }
 
-    public void setCompletedAt(Instant completedAt) {
-        this.completedAt = completedAt;
+    // Transiciones de estado: mismas reglas que Task.js del front.
+    // Mantienen consistentes inProgress, completed y completedAt.
+    public void changeStatus(TaskStatus status, Instant now) {
+        switch (status) {
+            case open -> {
+                this.inProgress = false;
+                this.completed = false;
+                this.completedAt = null;
+            }
+            case inProgress -> {
+                this.inProgress = true;
+                this.completed = false;
+                this.completedAt = null;
+            }
+            case completed -> {
+                // Si ya estaba completada, conserva la fecha original.
+                if (!this.completed) {
+                    this.completedAt = now;
+                }
+                this.inProgress = false;
+                this.completed = true;
+            }
+        }
     }
 }

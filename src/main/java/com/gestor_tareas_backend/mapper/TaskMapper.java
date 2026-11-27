@@ -24,12 +24,13 @@ public class TaskMapper {
         );
     }
 
-    public Task toEntity(TaskRequest request) {
+    // createdAt lo decide el servicio (con su Clock), no el cliente.
+    public Task toEntity(TaskRequest request, Instant createdAt) {
         return new Task(
-                request.title(),
-                request.description(),
+                request.title().trim(),
+                request.description().trim(),
                 request.priority(),
-                Instant.now(),
+                createdAt,
                 request.deadline()
         );
     }
