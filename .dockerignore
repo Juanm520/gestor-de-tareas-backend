@@ -1,0 +1,12 @@
+# Archivos que no se envian al build de Docker.
+.git
+.gradle
+.idea
+.vscode
+build
+out
+bin
+*.iml
+
+# Contraseñas locales: en Render las variables se definen en el panel.
+.env
