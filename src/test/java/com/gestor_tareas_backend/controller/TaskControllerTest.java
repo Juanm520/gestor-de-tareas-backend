@@ -2,6 +2,7 @@ package com.gestor_tareas_backend.controller;
 
 import com.gestor_tareas_backend.dto.request.TaskPatchRequest;
 import com.gestor_tareas_backend.dto.request.TaskRequest;
+import com.gestor_tareas_backend.dto.response.CreateResult;
 import com.gestor_tareas_backend.dto.response.TaskResponse;
 import com.gestor_tareas_backend.exception.InvalidTaskException;
 import com.gestor_tareas_backend.exception.TaskNotFoundException;
@@ -87,7 +88,7 @@ class TaskControllerTest {
                 id, "Comprar pan", "Integral", Priority.medium,
                 Instant.parse("2026-11-27T15:00:00Z"), Instant.parse("2026-11-27T20:00:00Z"),
                 false, false, null);
-        when(taskService.create(any(TaskRequest.class), eq(ZoneId.of("America/Bogota")))).thenReturn(created);
+        when(taskService.create(any(TaskRequest.class), eq(ZoneId.of("America/Bogota")))).thenReturn(new CreateResult<>(created, true));
 
         mockMvc.perform(post("/api/tasks")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -99,6 +100,29 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.priority").value("medium"))
                 .andExpect(jsonPath("$.completed").value(false));
+    }
+
+    @Test
+    void createReturns200WhenTaskAlreadyExisted() throws Exception {
+        UUID id = UUID.randomUUID();
+        TaskResponse existing = new TaskResponse(
+                id, "Comprar pan", "Integral", Priority.medium,
+                Instant.parse("2026-11-27T15:00:00Z"), Instant.parse("2026-11-27T20:00:00Z"),
+                false, false, null);
+        when(taskService.create(any(TaskRequest.class), any())).thenReturn(new CreateResult<>(existing, false));
+
+        mockMvc.perform(post("/api/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"id":"%s","title":"Comprar pan","description":"Integral",
+                                 "priority":"medium","deadline":"2026-11-27T20:00:00Z",
+                                 "createdAt":"2026-11-27T15:00:00Z"}
+                                """.formatted(id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.toString()));
+
+        verify(taskService).create(eq(new TaskRequest(id, "Comprar pan", "Integral", Priority.medium,
+                Instant.parse("2026-11-27T20:00:00Z"), Instant.parse("2026-11-27T15:00:00Z"))), any());
     }
 
     @Test

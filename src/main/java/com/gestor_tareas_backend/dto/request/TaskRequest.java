@@ -6,11 +6,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.util.UUID;
 
-// Datos que envia el cliente para crear/actualizar una tarea.
-// El id, createdAt y los estados los define el servidor.
+// Datos que envia el cliente para crear una tarea.
+// id y createdAt son opcionales: los envia el front cuando la tarea se creo sin conexion.
+// Si no llegan, los define el servidor. Los estados siempre los define el servidor.
 // Limites iguales a los del front (utils/formsValidations.js).
 public record TaskRequest(
+        UUID id,
+
         @NotBlank(message = "El título es obligatorio.")
         @Size(max = 50, message = "El título no puede exceder los 50 caracteres.")
         String title,
@@ -23,6 +27,13 @@ public record TaskRequest(
         Priority priority,
 
         @NotNull(message = "Debe ingresar una hora de finalización.")
-        Instant deadline
+        Instant deadline,
+
+        Instant createdAt
 ) {
+
+    // Sin id ni createdAt: los define el servidor.
+    public TaskRequest(String title, String description, Priority priority, Instant deadline) {
+        this(null, title, description, priority, deadline, null);
+    }
 }

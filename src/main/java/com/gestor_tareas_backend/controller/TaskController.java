@@ -2,6 +2,7 @@ package com.gestor_tareas_backend.controller;
 
 import com.gestor_tareas_backend.dto.request.TaskPatchRequest;
 import com.gestor_tareas_backend.dto.request.TaskRequest;
+import com.gestor_tareas_backend.dto.response.CreateResult;
 import com.gestor_tareas_backend.dto.response.TaskResponse;
 import com.gestor_tareas_backend.service.contracts.TaskService;
 import jakarta.validation.Valid;
@@ -44,11 +45,14 @@ public class TaskController {
     }
 
     // Crea una tarea. Ej: POST /api/tasks?zone=America/Bogota
+    // 201 si se creo, 200 si ya existia una tarea con el id enviado (reintento).
     @PostMapping
     public ResponseEntity<TaskResponse> create(
             @Valid @RequestBody TaskRequest request,
             @RequestParam(defaultValue = "${app.default-zone}") ZoneId zone) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.create(request, zone));
+        CreateResult<TaskResponse> result = taskService.create(request, zone);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(result.body());
     }
 
     // Actualizacion parcial. Ej: PATCH /api/tasks/{id}  {"status":"completed"}

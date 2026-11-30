@@ -9,6 +9,8 @@ import java.time.Instant;
 
 // Actualizacion parcial: solo se modifican los campos que llegan (no null).
 // @Pattern y @Size aceptan null, asi que un campo ausente no se valida.
+// changedAt (opcional): momento real del cambio de estado cuando se hizo sin conexion.
+// Se usa como completedAt. No cuenta como campo a actualizar.
 public record TaskPatchRequest(
         @Pattern(regexp = "(?s).*\\S.*", message = "El título no puede estar vacío.")
         @Size(max = 50, message = "El título no puede exceder los 50 caracteres.")
@@ -22,8 +24,15 @@ public record TaskPatchRequest(
 
         Instant deadline,
 
-        TaskStatus status
+        TaskStatus status,
+
+        Instant changedAt
 ) {
+
+    public TaskPatchRequest(String title, String description, Priority priority,
+                            Instant deadline, TaskStatus status) {
+        this(title, description, priority, deadline, status, null);
+    }
 
     public boolean isEmpty() {
         return title == null && description == null && priority == null

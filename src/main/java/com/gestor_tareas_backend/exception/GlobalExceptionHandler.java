@@ -21,12 +21,18 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        return badRequest("Datos de la tarea inválidos.", errors);
+        return badRequest("Datos inválidos.", errors);
     }
 
     // Reglas de negocio (ej. deadline fuera del dia de creacion).
     @ExceptionHandler(InvalidTaskException.class)
     public ResponseEntity<ErrorResponse> handleInvalidTask(InvalidTaskException ex) {
+        return badRequest(ex.getMessage(), Map.of(ex.getField(), ex.getMessage()));
+    }
+
+    // Reglas de negocio de la excusa (ej. menos de 100 caracteres sin espacios).
+    @ExceptionHandler(InvalidExcuseException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidExcuse(InvalidExcuseException ex) {
         return badRequest(ex.getMessage(), Map.of(ex.getField(), ex.getMessage()));
     }
 

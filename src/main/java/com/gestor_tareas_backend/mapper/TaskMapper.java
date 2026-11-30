@@ -6,6 +6,7 @@ import com.gestor_tareas_backend.model.Task;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Component
 public class TaskMapper {
@@ -24,9 +25,10 @@ public class TaskMapper {
         );
     }
 
-    // createdAt lo decide el servicio (con su Clock), no el cliente.
-    public Task toEntity(TaskRequest request, Instant createdAt) {
+    // id y createdAt los resuelve el servicio (del cliente o generados).
+    public Task toEntity(TaskRequest request, UUID id, Instant createdAt) {
         return new Task(
+                id,
                 request.title().trim(),
                 request.description().trim(),
                 request.priority(),

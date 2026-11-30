@@ -4,22 +4,29 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.util.UUID;
 
+// El id lo puede generar el cliente (crea tareas sin conexion y las sincroniza despues).
+// Persistable le indica a Spring Data que una entidad nueva con id ya asignado
+// se inserta con persist, no con merge.
 @Entity
 @Table(name = "tasks", indexes = @Index(name = "idx_tasks_created_at", columnList = "created_at"))
-public class Task {
+public class Task implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @Transient
+    private boolean isNew = true;
 
     @Column(nullable = false, length = 50)
     private String title;
@@ -51,6 +58,11 @@ public class Task {
     }
 
     public Task(String title, String description, Priority priority, Instant createdAt, Instant deadline) {
+        this(UUID.randomUUID(), title, description, priority, createdAt, deadline);
+    }
+
+    public Task(UUID id, String title, String description, Priority priority, Instant createdAt, Instant deadline) {
+        this.id = id;
         this.title = title;
         this.description = description;
         this.priority = priority;
@@ -58,8 +70,21 @@ public class Task {
         this.deadline = deadline;
     }
 
+    @Override
     public UUID getId() {
         return id;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    // Una vez guardada o leida de la base, ya no es nueva.
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
     }
 
     public String getTitle() {
